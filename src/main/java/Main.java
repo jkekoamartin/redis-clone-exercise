@@ -1,37 +1,37 @@
 
-import client.ClientHandler;
-import client.ClientHandlerV1;
-
 import java.io.*;
-import java.net.ServerSocket;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ThreadPoolExecutor;
 
 public class Main {
     public static void main(String[] args) {
         // You can use print statements as follows for debugging, they'll be visible when running tests.
         System.out.println("Logs from your program will appear here!");
 
-//      Uncomment this block to pass the first stage
+        // Default Redis port
         int port = 6379;
 
-        try (final ServerSocket serverSocket = new ServerSocket(port)) {
+        // Create and start the Redis server
+        RedisServer server = new RedisServer(port);
 
-            // Since the tester restarts your program quite often, setting SO_REUSEADDR
-            // ensures that we don't run into 'Address already in use' errors
-            serverSocket.setReuseAddress(true);
-            // Wait for connection from client.
+        try {
+            server.start();
 
-            try (ThreadPoolExecutor executor = (ThreadPoolExecutor) Executors.newCachedThreadPool()) {
+            // Add shutdown hook to stop the server gracefully when the JVM exits
+            Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+                System.out.println("Shutdown hook triggered, stopping server...");
+                server.stop();
+            }));
 
-                while (!serverSocket.isClosed()) {
-                    ClientHandler clientHandler = new ClientHandlerV1();
-                    executor.submit(() -> clientHandler.handle(serverSocket));
+            // Keep the main thread alive
+            while (server.isRunning()) {
+                try {
+                    Thread.sleep(1000);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    break;
                 }
             }
-
         } catch (IOException e) {
-            System.out.println("IOException: " + e.getMessage());
+            System.out.println("Failed to start server: " + e.getMessage());
         }
     }
 }

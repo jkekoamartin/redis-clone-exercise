@@ -1,5 +1,6 @@
 package client;
 
+import keystore.KeyStore;
 import protocol.ProtocolHandlerRESP;
 
 import java.io.*;

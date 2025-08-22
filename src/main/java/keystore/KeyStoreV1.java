@@ -1,10 +1,9 @@
 package keystore;
 
-import java.util.HashMap;
-import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class KeyStoreV1<K, V> implements KeyStore<K, V> {
-    private final Map<K, V> store = new HashMap<>();
+    private final ConcurrentHashMap<K, V> store = new ConcurrentHashMap<>();
 
     @Override
     public V get(K key) {

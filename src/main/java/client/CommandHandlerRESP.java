@@ -18,6 +18,11 @@ public class CommandHandlerRESP implements CommandHandler {
     private final KeyStore<String, String> keyStore;
     private final CommandFactory commandFactory;
 
+    public CommandHandlerRESP(ProtocolHandler protocolHandler, KeyStore<String, String> keyStore) {
+        this.protocolHandler = protocolHandler;
+        this.keyStore = keyStore;
+        this.commandFactory = new CommandFactory(keyStore);
+    }
     public CommandHandlerRESP(ProtocolHandler protocolHandler) {
         this.protocolHandler = protocolHandler;
         this.keyStore = new KeyStoreV1<>();
