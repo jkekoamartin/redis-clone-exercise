@@ -12,21 +12,43 @@ public class ExpirableKeyStoreV1<K, V> implements ExpirableKeyStore<K, V> {
 
     @Override
     public V get(K key) {
-        return null;
+        if (isExpired(key)) {
+            ttlStore.remove(key);
+            return null;
+        }
+        return store.get(key);
     }
 
     @Override
-    public void put(K key, V value) {
-
+    public void set(K key, V value) {
+        store.put(key, value);
+        ttlStore.remove(key);
     }
 
     @Override
-    public long getExpiry(String key) {
-        return 0;
+    public void set(K key, V value, long ttl) {
+        store.put(key, value);
+        ttlStore.put(key, System.currentTimeMillis() + ttl);
     }
 
     @Override
-    public void setExpiry(String key, long ttl) {
+    public long getExpiry(K key) {
+        // return 0 if expiry was not set
+        return ttlStore.getOrDefault(key, 0L);
+    }
 
+    @Override
+    public void setExpiry(K key, long ttl) {
+        if (store.containsKey(key)) {
+            ttlStore.put(key, System.currentTimeMillis() + ttl);
+        }
+    }
+
+    @Override
+    public boolean isExpired(K key) {
+        if (ttlStore.containsKey(key)) {
+            return System.currentTimeMillis() > ttlStore.get(key);
+        }
+        return false;
     }
 }

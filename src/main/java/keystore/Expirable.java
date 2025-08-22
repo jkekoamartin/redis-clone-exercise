@@ -1,8 +1,10 @@
 package keystore;
 
-public interface Expirable {
+public interface Expirable<K> {
 
-    long getExpiry(String key);
+    long getExpiry(K key);
 
-    void setExpiry(String key, long ttl);
+    void setExpiry(K key, long ttl);
+
+    boolean isExpired(K key);
 }

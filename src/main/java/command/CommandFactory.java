@@ -1,5 +1,6 @@
 package command;
 
+import keystore.ExpirableKeyStore;
 import keystore.KeyStore;
 
 import java.util.HashMap;
@@ -16,7 +17,7 @@ public class CommandFactory {
      *
      * @param keyStore The KeyStore to use for commands that need it
      */
-    public CommandFactory(KeyStore<String, String> keyStore) {
+    public CommandFactory(ExpirableKeyStore<String, String> keyStore) {
         // Register all supported commands
         commands.put("PING", new PingCommand());
         commands.put("ECHO", new EchoCommand());

@@ -6,18 +6,18 @@ import static org.junit.jupiter.api.Assertions.*;
 class KeyStoreV1Test {
 
     @Test
-    void testPutAndGet() {
+    void testSetAndGet() {
         KeyStore<String, String> keyStore = new KeyStoreV1<>();
         
         // Test putting and getting a value
-        keyStore.put("key1", "value1");
+        keyStore.set("key1", "value1");
         assertEquals("value1", keyStore.get("key1"));
         
         // Test getting a non-existent key
         assertNull(keyStore.get("non-existent-key"));
         
         // Test overwriting a value
-        keyStore.put("key1", "new-value1");
+        keyStore.set("key1", "new-value1");
         assertEquals("new-value1", keyStore.get("key1"));
     }
     
@@ -26,9 +26,9 @@ class KeyStoreV1Test {
         KeyStore<String, String> keyStore = new KeyStoreV1<>();
         
         // Test putting and getting multiple values
-        keyStore.put("key1", "value1");
-        keyStore.put("key2", "value2");
-        keyStore.put("key3", "value3");
+        keyStore.set("key1", "value1");
+        keyStore.set("key2", "value2");
+        keyStore.set("key3", "value3");
         
         assertEquals("value1", keyStore.get("key1"));
         assertEquals("value2", keyStore.get("key2"));
@@ -40,9 +40,9 @@ class KeyStoreV1Test {
         KeyStore<Integer, String> keyStore = new KeyStoreV1<>();
         
         // Test putting and getting values with Integer keys
-        keyStore.put(1, "value1");
-        keyStore.put(2, "value2");
-        keyStore.put(3, "value3");
+        keyStore.set(1, "value1");
+        keyStore.set(2, "value2");
+        keyStore.set(3, "value3");
         
         assertEquals("value1", keyStore.get(1));
         assertEquals("value2", keyStore.get(2));

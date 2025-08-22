@@ -11,7 +11,7 @@ public class KeyStoreV1<K, V> implements KeyStore<K, V> {
     }
 
     @Override
-    public void put(K key, V value) {
+    public void set(K key, V value) {
         store.put(key, value);
     }
 }

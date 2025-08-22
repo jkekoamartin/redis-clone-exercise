@@ -2,6 +2,8 @@ package client;
 
 import command.Command;
 import command.CommandFactory;
+import keystore.ExpirableKeyStore;
+import keystore.ExpirableKeyStoreV1;
 import keystore.KeyStore;
 import keystore.KeyStoreV1;
 import protocol.ProtocolHandler;
@@ -15,10 +17,10 @@ import java.util.List;
 public class CommandHandlerRESP implements CommandHandler {
 
     private final ProtocolHandler protocolHandler;
-    private final KeyStore<String, String> keyStore;
+    private final ExpirableKeyStore<String, String> keyStore;
     private final CommandFactory commandFactory;
 
-    public CommandHandlerRESP(ProtocolHandler protocolHandler, KeyStore<String, String> keyStore) {
+    public CommandHandlerRESP(ProtocolHandler protocolHandler, ExpirableKeyStore<String, String> keyStore) {
         this.protocolHandler = protocolHandler;
         this.keyStore = keyStore;
         this.commandFactory = new CommandFactory(keyStore);
@@ -26,13 +28,13 @@ public class CommandHandlerRESP implements CommandHandler {
 
     public CommandHandlerRESP(ProtocolHandler protocolHandler) {
         this.protocolHandler = protocolHandler;
-        this.keyStore = new KeyStoreV1<>();
+        this.keyStore = new ExpirableKeyStoreV1<>();
         this.commandFactory = new CommandFactory(keyStore);
     }
 
     public CommandHandlerRESP() {
         this.protocolHandler = new ProtocolHandlerRESP();
-        this.keyStore = new KeyStoreV1<>();
+        this.keyStore = new ExpirableKeyStoreV1<>();
         this.commandFactory = new CommandFactory(keyStore);
     }
 
