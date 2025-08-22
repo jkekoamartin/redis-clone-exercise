@@ -33,6 +33,14 @@ public class RedisServer {
      */
     public RedisServer(int port) {
         this.port = port;
+
+        // Add a shutdown hook to ensure resources are released when the JVM exits
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            if (isRunning()) {
+                System.out.println("JVM shutdown detected, stopping server from shutdown hook...");
+                stop();
+            }
+        }));
     }
 
     /**
@@ -54,7 +62,7 @@ public class RedisServer {
         clientExecutor = new ThreadPoolExecutor(
             5,                          // Core pool size
             MAX_CLIENT_THREADS,         // Maximum pool size
-            60L, TimeUnit.SECONDS,      // Keep alive time for idle threads
+            10L, TimeUnit.SECONDS,      // Reduced keep alive time for idle threads
             new LinkedBlockingQueue<>(100), // Queue capacity
             new ThreadPoolExecutor.CallerRunsPolicy() { // Rejection policy
                 @Override
@@ -63,13 +71,19 @@ public class RedisServer {
                         System.out.println("Thread pool is full, connection rejected");
                         // Use the default CallerRunsPolicy behavior as fallback
                         super.rejectedExecution(r, executor);
+                    } else {
+                        System.out.println("Executor is shutdown, rejecting execution");
                     }
                 }
             }
         );
 
+        // Allow core threads to time out to help with shutdown
+        clientExecutor.allowCoreThreadTimeOut(true);
+
         serverSocket = new ServerSocket(port);
         serverSocket.setReuseAddress(true);
+        serverSocket.setSoTimeout(1000); // Set timeout to ensure accept() doesn't block indefinitely
 
         // Start the server thread
         running.set(true);
@@ -77,8 +91,20 @@ public class RedisServer {
             try {
                 System.out.println("Server is running and accepting connections");
                 while (running.get() && !serverSocket.isClosed()) {
-                    ClientHandler clientHandler = new ClientHandlerV1();
-                    clientExecutor.submit(() -> clientHandler.handle(serverSocket));
+                    try {
+                        ClientHandler clientHandler = new ClientHandlerV1();
+                        clientExecutor.submit(() -> clientHandler.handle(serverSocket));
+                    } catch (Exception e) {
+                        if (running.get()) {
+                            System.out.println("Error handling client: " + e.getMessage());
+                        }
+                    }
+
+                    // Check for thread interruption
+                    if (Thread.currentThread().isInterrupted()) {
+                        System.out.println("Server thread interrupted, stopping...");
+                        break;
+                    }
                 }
             } catch (Exception e) {
                 if (running.get()) {
@@ -113,13 +139,28 @@ public class RedisServer {
             System.out.println("Error closing server socket: " + e.getMessage());
         }
 
-        // Shutdown the executors
+        // Shutdown the executors - first try to interrupt all running tasks
+        if (clientExecutor != null && !clientExecutor.isShutdown()) {
+            // Attempt to interrupt all running tasks
+            clientExecutor.shutdownNow();
+        }
+
+        // Then do a proper shutdown with timeout
         shutdownExecutor(clientExecutor, "Client executor");
+
+        // Interrupt the server thread to ensure it exits quickly
+        if (serverThread != null && serverThread.isAlive()) {
+            serverThread.interrupt();
+        }
 
         // Wait for the server thread to finish
         try {
             if (serverThread != null) {
-                serverThread.join(5000); // Wait up to 5 seconds
+                serverThread.join(1000); // Wait up to 1 second
+                if (serverThread.isAlive()) {
+                    System.out.println("Server thread did not stop in time, forcing stop");
+                    // Force stop is not recommended but might be necessary in some cases
+                }
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
@@ -131,11 +172,18 @@ public class RedisServer {
 
     private void shutdownExecutor(ExecutorService executor, String name) {
         if (executor != null && !executor.isShutdown()) {
+            // First try to shutdown gracefully
             executor.shutdown();
             try {
-                if (!executor.awaitTermination(5, TimeUnit.SECONDS)) {
+                // Wait a shorter time for termination
+                if (!executor.awaitTermination(1, TimeUnit.SECONDS)) {
                     System.out.println(name + " did not terminate in time, forcing shutdown");
+                    // Force shutdown
                     executor.shutdownNow();
+                    // Wait a bit more for tasks to respond to being cancelled
+                    if (!executor.awaitTermination(1, TimeUnit.SECONDS)) {
+                        System.out.println(name + " did not terminate after forced shutdown");
+                    }
                 }
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
