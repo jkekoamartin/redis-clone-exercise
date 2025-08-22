@@ -43,8 +43,6 @@ public class CommandHandlerRESP implements CommandHandler {
                 // Get the message to echo (second argument)
                 if (commandArr.size() > 1) {
                     String response = protocolHandler.encode(commandArr.get(1));
-                    // Replace escaped \r\n with actual CRLF for sending to client
-                    response = response.replace("\\r\\n", "\r\n");
                     outputStream.write(response.getBytes());
                 }
             } catch (IOException e) {

@@ -37,7 +37,7 @@ class ProtocolHandlerRESPTest {
     void encode() {
         ProtocolHandlerRESP protocolHandlerRESP = new ProtocolHandlerRESP();
         // Call encode with a test string
-        String expected = "$3\\r\\nhey\\r\\n";
+        String expected = "$3\r\nhey\r\n";
 
         String actual = protocolHandlerRESP.encode("hey");
         // Simple assertion to verify test runner works

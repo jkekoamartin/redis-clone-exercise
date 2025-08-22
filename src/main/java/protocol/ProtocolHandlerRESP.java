@@ -56,6 +56,6 @@ public class ProtocolHandlerRESP implements ProtocolHandler {
     public String encode(String message) {
         // Format the message according to RESP protocol for bulk strings
         // Format: $<length>\r\n<content>\r\n
-        return "$" + message.length() + "\\r\\n" + message + "\\r\\n";
+        return "$" + message.length() + "\r\n" + message + "\r\n";
     }
 }
