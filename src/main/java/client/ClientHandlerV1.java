@@ -1,8 +1,11 @@
 package client;
 
+import protocol.ProtocolHandlerRESP;
+
 import java.io.*;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.util.List;
 
 public class ClientHandlerV1 implements ClientHandler {
 
@@ -15,17 +18,14 @@ public class ClientHandlerV1 implements ClientHandler {
         OutputStream outputStream = getOutputStream(clientSocket);
         InputStream inputStream = getInputStream(clientSocket);
 
-        // we need to read in comms from client. We're looking for a PING
+        // we need to read in comms from client
         BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(inputStream));
 
-        bufferedReader.lines().forEach(str -> {
-                    if (str.equals("PING")) {
-                        try {
-                            outputStream.write("+PONG\r\n".getBytes());
-                        } catch (IOException e) {
-                            throw new RuntimeException(e);
-                        }
-                    }
+        CommandHandler commandHandler = new CommandHandlerRESP();
+
+        bufferedReader.lines().forEach(command -> {
+                    System.out.println("Received: " + command);
+                    commandHandler.handleCommand(command, outputStream);
                 }
         );
     }
