@@ -21,7 +21,7 @@ public class ClientHandlerV1 implements ClientHandler {
         try {
             // Check if the current thread is interrupted before accepting a connection
             if (Thread.currentThread().isInterrupted()) {
-                System.out.println("Thread interrupted before accepting connection, exiting...");
+                // Don't log thread interruption as it's expected during shutdown
                 return;
             }
 
@@ -33,13 +33,14 @@ public class ClientHandlerV1 implements ClientHandler {
 
                 // Check if we got a valid client socket
                 if (clientSocket == null) {
-                    System.out.println("Failed to get client socket, exiting...");
+                    // Don't log null client sockets as they are expected due to timeouts
+                    // This prevents log spam during normal operation
                     return;
                 }
             } catch (IOException e) {
                 // Check if we're shutting down
                 if (Thread.currentThread().isInterrupted()) {
-                    System.out.println("Thread interrupted during accept, exiting...");
+                    // Quietly exit if we're shutting down
                     return;
                 }
                 throw e;
@@ -70,17 +71,26 @@ public class ClientHandlerV1 implements ClientHandler {
 
             while ((bytesRead = inputStream.read(buffer)) != -1) {
                 String command = new String(buffer, 0, bytesRead);
-                System.out.println("Received: " + command);
+                // Only log commands in debug environments or when specifically needed
+                // System.out.println("Received: " + command);
                 commandHandler.handleCommand(command, outputStream);
 
                 // Check if the current thread is interrupted
                 if (Thread.currentThread().isInterrupted()) {
-                    System.out.println("Client handler thread interrupted, stopping...");
+                    // Don't log thread interruption as it's expected during shutdown
                     break;
                 }
             }
         } catch (IOException e) {
-            System.out.println("Error reading from client: " + e.getMessage());
+            // Only log errors if they're not due to socket being closed or interrupted
+            if (!Thread.currentThread().isInterrupted() && 
+                e.getMessage() != null && 
+                !e.getMessage().contains("Socket is closed") &&
+                !e.getMessage().contains("socket closed") &&
+                !e.getMessage().contains("Connection reset") &&
+                !e.getMessage().contains("Broken pipe")) {
+                System.out.println("Error reading from client: " + e.getMessage());
+            }
         } finally {
             // Close resources in finally block to ensure they're closed even if an exception occurs
             closeQuietly(inputStream);
@@ -119,15 +129,13 @@ public class ClientHandlerV1 implements ClientHandler {
         } catch (java.net.SocketTimeoutException e) {
             // This is expected due to the timeout we set on the server socket
             // Just return null to indicate no connection was accepted
-            // Only log this if we're not shutting down to avoid spamming the logs
-            if (!Thread.currentThread().isInterrupted()) {
-                System.out.println("Socket accept timed out, checking if we should continue...");
-            }
+            // Don't log socket timeouts as they are normal and expected
+            // This prevents log spam during normal operation
             return null;
         } catch (IOException e) {
             // Check if the thread is interrupted before throwing an exception
             if (Thread.currentThread().isInterrupted()) {
-                System.out.println("Thread interrupted during accept, returning null");
+                // Quietly return null if we're shutting down
                 return null;
             }
             throw new RuntimeException(e);
@@ -145,7 +153,8 @@ public class ClientHandlerV1 implements ClientHandler {
             try {
                 closeable.close();
             } catch (IOException e) {
-                System.out.println("Error closing resource: " + e.getMessage());
+                // Don't log errors when closing resources during shutdown or if socket is already closed
+                // This prevents log spam during normal operation
             }
         }
     }
@@ -160,7 +169,8 @@ public class ClientHandlerV1 implements ClientHandler {
             try {
                 socket.close();
             } catch (IOException e) {
-                System.out.println("Error closing socket: " + e.getMessage());
+                // Don't log errors when closing sockets during shutdown or if socket is already closed
+                // This prevents log spam during normal operation
             }
         }
     }
