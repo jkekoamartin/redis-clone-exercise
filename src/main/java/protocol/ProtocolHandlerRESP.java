@@ -53,6 +53,27 @@ public class ProtocolHandlerRESP implements ProtocolHandler {
     }
 
     @Override
+    public List<String> parseCommand(String message) {
+        // Replace escaped \r\n with actual CRLF for testing
+        message = message.replace("\\r\\n", "\r\n");
+
+        List<String> result = new ArrayList<>();
+
+        // Handle simple text protocol (e.g., "PING")
+        if (!message.startsWith("*")) {
+            // Split by whitespace for simple commands
+            String[] parts = message.split("\\s+");
+            for (String part : parts) {
+                result.add(part);
+            }
+            return result;
+        }
+
+        // Handle RESP protocol
+        return decode(message);
+    }
+
+    @Override
     public String encode(String message) {
         // Format the message according to RESP protocol for bulk strings
         // Format: $<length>\r\n<content>\r\n
