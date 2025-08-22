@@ -31,6 +31,7 @@ public class CommandHandlerRESP implements CommandHandler {
             try {
                 String response = ((ProtocolHandlerRESP) protocolHandler).encodeSimpleString("PONG");
                 outputStream.write(response.getBytes());
+                outputStream.flush(); // Ensure the response is sent to the client
             } catch (IOException e) {
                 throw new RuntimeException(e);
             }
@@ -46,6 +47,7 @@ public class CommandHandlerRESP implements CommandHandler {
                     // PING command returns a simple string "PONG"
                     String pingResponse = ((ProtocolHandlerRESP) protocolHandler).encodeSimpleString("PONG");
                     outputStream.write(pingResponse.getBytes());
+                    outputStream.flush(); // Ensure the response is sent to the client
                     break;
 
                 case "ECHO":
@@ -53,6 +55,7 @@ public class CommandHandlerRESP implements CommandHandler {
                     if (commandArr.size() > 1) {
                         String echoResponse = protocolHandler.encode(commandArr.get(1));
                         outputStream.write(echoResponse.getBytes());
+                        outputStream.flush(); // Ensure the response is sent to the client
                     }
                     break;
 
@@ -60,6 +63,7 @@ public class CommandHandlerRESP implements CommandHandler {
                     // Unknown command returns an error
                     String errorResponse = ((ProtocolHandlerRESP) protocolHandler).encodeError("ERR unknown command '" + command + "'");
                     outputStream.write(errorResponse.getBytes());
+                    outputStream.flush(); // Ensure the response is sent to the client
                     break;
             }
         } catch (IOException e) {
