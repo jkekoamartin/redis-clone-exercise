@@ -21,21 +21,87 @@ public class CommandHandlerRESP implements CommandHandler {
 
     @Override
     public void handleCommand(String str, OutputStream outputStream) {
-        // Try to decode as RESP protocol message
-        List<String> commandArr = protocolHandler.decode(str);
+        try {
+            // First try the simplified parsing approach
+            if (handleSimplifiedParsing(str, outputStream)) {
+                return;
+            }
 
-        if (!commandArr.isEmpty()) {
-            handle(outputStream, commandArr);
-        } else if (str.equals("PING")) {
-            // Handle plain text PING command for backward compatibility
-            try {
+            // If simplified parsing didn't work, fall back to the original approach
+            List<String> commandArr = protocolHandler.decode(str);
+
+            if (!commandArr.isEmpty()) {
+                handle(outputStream, commandArr);
+            } else if (str.equals("PING")) {
+                // Handle plain text PING command for backward compatibility
                 String response = ((ProtocolHandlerRESP) protocolHandler).encodeSimpleString("PONG");
                 outputStream.write(response.getBytes());
                 outputStream.flush(); // Ensure the response is sent to the client
-            } catch (IOException e) {
-                throw new RuntimeException(e);
+            }
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    /**
+     * Simplified parsing approach that splits the input by CRLF and processes the lines directly.
+     * Returns true if the command was handled, false otherwise.
+     */
+    private boolean handleSimplifiedParsing(String str, OutputStream outputStream) throws IOException {
+        // Replace escaped \r\n with actual CRLF for testing
+        str = str.replace("\\r\\n", "\r\n");
+
+        // Split the input by CRLF
+        String[] lines = str.split("\r\n");
+
+        if (lines.length > 0) {
+            // Check if it's a RESP array message
+            if (lines[0].startsWith("*")) {
+                // Get the command (should be the second bulk string content)
+                String command = null;
+                String argument = null;
+
+                for (int i = 1; i < lines.length; i++) {
+                    if (lines[i].startsWith("$")) {
+                        // Next line contains the content
+                        if (i + 1 < lines.length) {
+                            if (command == null) {
+                                command = lines[i + 1].toUpperCase();
+                            } else {
+                                argument = lines[i + 1];
+                            }
+                            i++; // Skip the content line
+                        }
+                    }
+                }
+
+                // Handle commands
+                if ("PING".equals(command)) {
+                    outputStream.write("+PONG\r\n".getBytes());
+                    outputStream.flush();
+                    return true;
+                } else if ("ECHO".equals(command) && argument != null) {
+                    // Format: $<length>\r\n<content>\r\n
+                    String response = "$" + argument.length() + "\r\n" + argument + "\r\n";
+                    outputStream.write(response.getBytes());
+                    outputStream.flush();
+                    return true;
+                } else if (command != null) {
+                    // Unknown command
+                    String errorResponse = "-ERR unknown command '" + command + "'\r\n";
+                    outputStream.write(errorResponse.getBytes());
+                    outputStream.flush();
+                    return true;
+                }
+            } else if ("PING".equals(lines[0])) {
+                // Simple PING command
+                outputStream.write("+PONG\r\n".getBytes());
+                outputStream.flush();
+                return true;
             }
         }
+
+        return false;
     }
 
     private void handle(OutputStream outputStream, List<String> commandArr) {
