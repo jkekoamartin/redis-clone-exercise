@@ -21,35 +21,49 @@ public class CommandHandlerRESP implements CommandHandler {
 
     @Override
     public void handleCommand(String str, OutputStream outputStream) {
-        if (str.equals("PING")) {
+        // Try to decode as RESP protocol message
+        List<String> commandArr = protocolHandler.decode(str);
+
+        if (!commandArr.isEmpty()) {
+            handle(outputStream, commandArr);
+        } else if (str.equals("PING")) {
+            // Handle plain text PING command for backward compatibility
             try {
-                outputStream.write("+PONG\r\n".getBytes());
+                String response = ((ProtocolHandlerRESP) protocolHandler).encodeSimpleString("PONG");
+                outputStream.write(response.getBytes());
             } catch (IOException e) {
                 throw new RuntimeException(e);
-            }
-        } else {
-            // Try to decode as RESP protocol message
-            List<String> commandArr = protocolHandler.decode(str);
-
-            if (!commandArr.isEmpty()) {
-                handle(outputStream, commandArr);
             }
         }
     }
 
     private void handle(OutputStream outputStream, List<String> commandArr) {
-        if (commandArr.get(0).equals("ECHO")) {
-            try {
-                // Get the message to echo (second argument)
-                if (commandArr.size() > 1) {
-                    String response = protocolHandler.encode(commandArr.get(1));
-                    outputStream.write(response.getBytes());
-                }
-            } catch (IOException e) {
-                throw new RuntimeException(e);
+        String command = commandArr.get(0).toUpperCase();
+
+        try {
+            switch (command) {
+                case "PING":
+                    // PING command returns a simple string "PONG"
+                    String pingResponse = ((ProtocolHandlerRESP) protocolHandler).encodeSimpleString("PONG");
+                    outputStream.write(pingResponse.getBytes());
+                    break;
+
+                case "ECHO":
+                    // ECHO command returns the message as a bulk string
+                    if (commandArr.size() > 1) {
+                        String echoResponse = protocolHandler.encode(commandArr.get(1));
+                        outputStream.write(echoResponse.getBytes());
+                    }
+                    break;
+
+                default:
+                    // Unknown command returns an error
+                    String errorResponse = ((ProtocolHandlerRESP) protocolHandler).encodeError("ERR unknown command '" + command + "'");
+                    outputStream.write(errorResponse.getBytes());
+                    break;
             }
-        } else {
-            throw new IllegalStateException("Unexpected value: " + commandArr.get(0));
+        } catch (IOException e) {
+            throw new RuntimeException(e);
         }
     }
 }

@@ -56,6 +56,53 @@ public class ProtocolHandlerRESP implements ProtocolHandler {
     public String encode(String message) {
         // Format the message according to RESP protocol for bulk strings
         // Format: $<length>\r\n<content>\r\n
+        return encodeBulkString(message);
+    }
+
+    /**
+     * Encodes a simple string according to RESP protocol
+     * Format: +<content>\r\n
+     */
+    public String encodeSimpleString(String message) {
+        return "+" + message + "\r\n";
+    }
+
+    /**
+     * Encodes an error according to RESP protocol
+     * Format: -<content>\r\n
+     */
+    public String encodeError(String message) {
+        return "-" + message + "\r\n";
+    }
+
+    /**
+     * Encodes an integer according to RESP protocol
+     * Format: :<number>\r\n
+     */
+    public String encodeInteger(long number) {
+        return ":" + number + "\r\n";
+    }
+
+    /**
+     * Encodes a bulk string according to RESP protocol
+     * Format: $<length>\r\n<content>\r\n
+     */
+    public String encodeBulkString(String message) {
         return "$" + message.length() + "\r\n" + message + "\r\n";
+    }
+
+    /**
+     * Encodes an array according to RESP protocol
+     * Format: *<count>\r\n<elements...>
+     */
+    public String encodeArray(List<String> elements) {
+        StringBuilder result = new StringBuilder();
+        result.append("*").append(elements.size()).append("\r\n");
+
+        for (String element : elements) {
+            result.append(encodeBulkString(element));
+        }
+
+        return result.toString();
     }
 }
