@@ -1,6 +1,10 @@
 package client;
 
+import keystore.ExpirableKeyStore;
+import keystore.ExpirableKeyStoreV1;
 import keystore.KeyStore;
+import keystore.KeyStoreV1;
+import protocol.ProtocolHandler;
 import protocol.ProtocolHandlerRESP;
 
 import java.io.*;
@@ -19,8 +23,10 @@ public class ClientHandlerV1 implements ClientHandler {
         OutputStream outputStream = getOutputStream(clientSocket);
         InputStream inputStream = getInputStream(clientSocket);
 
+        ExpirableKeyStore<String, String> keyStore = new ExpirableKeyStoreV1<>();
+        ProtocolHandler protocolHandler = new ProtocolHandlerRESP();
         // we need to read in comms from client
-        CommandHandler commandHandler = new CommandHandlerRESP();
+        CommandHandler commandHandler = new CommandHandlerRESP(protocolHandler, keyStore);
 
         try {
             // Read the entire message at once instead of line by line

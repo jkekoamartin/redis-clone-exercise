@@ -1,5 +1,7 @@
 import client.ClientHandler;
 import client.ClientHandlerV1;
+import keystore.ExpirableKeyStore;
+import keystore.ExpirableKeyStoreV1;
 import keystore.KeyStoreV1;
 
 import java.io.IOException;
@@ -18,9 +20,6 @@ public class RedisServer {
     private final int port;
     private ServerSocket serverSocket;
     private ThreadPoolExecutor clientExecutor;
-    private ExecutorService evictionExecutor;
-    private KeyStoreV1<String, String> keyStore;
-    private KeyReaper keyStoreEvictorService;
     private final AtomicBoolean running = new AtomicBoolean(false);
     private Thread serverThread;
 
@@ -50,9 +49,6 @@ public class RedisServer {
         System.out.println("Starting Redis server on port " + port);
 
         // Initialize resources
-        keyStore = new KeyStoreV1<>();
-        keyStoreEvictorService = new KeyReaperImpl();
-        evictionExecutor = Executors.newSingleThreadExecutor();
 
         // Create a bounded thread pool with a custom rejection handler
         clientExecutor = new ThreadPoolExecutor(
@@ -74,21 +70,6 @@ public class RedisServer {
 
         serverSocket = new ServerSocket(port);
         serverSocket.setReuseAddress(true);
-
-        // Start the key eviction service
-        evictionExecutor.execute(() -> {
-            while (!Thread.currentThread().isInterrupted() && !serverSocket.isClosed()) {
-                try {
-                    Thread.sleep(1000);
-//                    keyStoreEvictorService.evictExpiredKeys(keyStore);
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                    System.out.println("Key eviction service interrupted");
-                    break;
-                }
-            }
-            System.out.println("Key eviction service stopped");
-        });
 
         // Start the server thread
         running.set(true);
@@ -134,7 +115,6 @@ public class RedisServer {
 
         // Shutdown the executors
         shutdownExecutor(clientExecutor, "Client executor");
-        shutdownExecutor(evictionExecutor, "Eviction executor");
 
         // Wait for the server thread to finish
         try {
