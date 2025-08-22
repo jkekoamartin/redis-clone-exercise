@@ -1,5 +1,4 @@
-import java.io.IOException;
-import java.io.OutputStream;
+import java.io.*;
 import java.net.ServerSocket;
 import java.net.Socket;
 
@@ -20,7 +19,24 @@ public class Main {
             // Wait for connection from client.
             clientSocket = serverSocket.accept();
             OutputStream outputStream = clientSocket.getOutputStream();
-            outputStream.write("+PONG\r\n".getBytes());
+
+            InputStream inputStream = clientSocket.getInputStream();
+
+            // we need to read in comms from client. We're looking for a PING
+
+            BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(inputStream));
+
+            bufferedReader.lines().forEach(str -> {
+                        if (str.equals("PING")) {
+                            try {
+                                outputStream.write("+PONG\r\n".getBytes());
+                            } catch (IOException e) {
+                                throw new RuntimeException(e);
+                            }
+                        }
+                    }
+            );
+
         } catch (IOException e) {
             System.out.println("IOException: " + e.getMessage());
         } finally {
