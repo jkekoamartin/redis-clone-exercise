@@ -19,15 +19,21 @@ public class ClientHandlerV1 implements ClientHandler {
         InputStream inputStream = getInputStream(clientSocket);
 
         // we need to read in comms from client
-        BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(inputStream));
-
         CommandHandler commandHandler = new CommandHandlerRESP();
 
-        bufferedReader.lines().forEach(command -> {
-                    System.out.println("Received: " + command);
-                    commandHandler.handleCommand(command, outputStream);
-                }
-        );
+        try {
+            // Read the entire message at once instead of line by line
+            byte[] buffer = new byte[1024];
+            int bytesRead;
+
+            while ((bytesRead = inputStream.read(buffer)) != -1) {
+                String command = new String(buffer, 0, bytesRead);
+                System.out.println("Received: " + command);
+                commandHandler.handleCommand(command, outputStream);
+            }
+        } catch (IOException e) {
+            System.out.println("Error reading from client: " + e.getMessage());
+        }
     }
 
     private static InputStream getInputStream(Socket clientSocket) {
