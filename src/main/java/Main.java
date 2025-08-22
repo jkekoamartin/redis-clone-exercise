@@ -22,7 +22,7 @@ public class Main {
             serverSocket.setReuseAddress(true);
             // Wait for connection from client.
 
-            try (ThreadPoolExecutor executor = (ThreadPoolExecutor) Executors.newVirtualThreadPerTaskExecutor()) {
+            try (ThreadPoolExecutor executor = (ThreadPoolExecutor) Executors.newCachedThreadPool()) {
 
                 while (!serverSocket.isClosed()) {
                     ClientHandler clientHandler = new ClientHandlerV1();
